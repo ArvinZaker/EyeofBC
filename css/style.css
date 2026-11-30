@@ -611,3 +611,22 @@ body:not(.home) .card p + p { margin-top:.65rem; }
 .alert-note p { margin: 0; font-size: 1.05rem; line-height: 1.5; }
 .alert-note strong { color: var(--heading); }
 .alert-note .alert-source { margin-top: .5rem; font-size: .875rem; }
+
+/* Stacked deck: several posts about one event */
+.deck { min-width:0; }
+.deck-head { display:flex; align-items:baseline; justify-content:space-between; gap:.75rem; margin:0 0 .5rem; }
+.deck-title { margin:0; font:600 1.05rem/1.3 Georgia,serif; color:var(--heading); }
+.deck-badge { flex:none; padding:.15rem .6rem; border:1px solid var(--line-strong); border-radius:30px; font-size:.875rem; color:var(--ink); }
+.deck-stack { --o:8px; position:relative; isolation:isolate; display:grid; padding:0 var(--o) var(--o) 0; }
+.deck-stack::before, .deck-stack::after { content:""; position:absolute; z-index:-1; border:1px solid var(--line); border-radius:10px; background:var(--ig-surface); }
+.deck-stack::before { top:var(--o); left:var(--o); right:0; bottom:0; }
+.deck-stack::after { display:none; }
+.deck:not([data-count="2"]) .deck-stack { --o:16px; }
+.deck:not([data-count="2"]) .deck-stack::before { top:calc(var(--o) / 2); left:calc(var(--o) / 2); right:calc(var(--o) / 2); bottom:calc(var(--o) / 2); }
+.deck:not([data-count="2"]) .deck-stack::after { display:block; top:var(--o); left:var(--o); right:0; bottom:0; }
+.deck-card { grid-area:1 / 1; align-self:stretch; }
+.deck-card:not(.is-active) { visibility:hidden; pointer-events:none; }
+.deck-controls { display:flex; align-items:center; justify-content:space-between; gap:.75rem; margin-top:.6rem; }
+.deck-controls button { min-height:40px; padding:.3rem 1rem; border:1px solid var(--line-strong); border-radius:30px; background:var(--surface); color:var(--heading); font:inherit; font-size:.875rem; font-weight:600; cursor:pointer; }
+.deck-controls button:hover { background:var(--surface-hover); }
+.deck-status { font-size:.875rem; color:var(--ink); }

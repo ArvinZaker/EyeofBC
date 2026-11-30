@@ -127,15 +127,88 @@ function initInstagram() {
     script.onerror = () => {};
     document.body.append(script);
   }
-  function renderPosts(urls) {
-    const posts = urls.map(postUrl).filter(Boolean);
-    if (!posts.length) return;
-    const panels = posts.map((url, i) => {
-      const panel = document.createElement('article');
-      panel.className = 'social-panel';
-      panel.append(createCard(url, i, posts.length));
-      grid.append(panel);
-      return {panel, url};
+  function normalize(data) {
+    return data.map(item => typeof item === 'string'
+      ? {event: '', posts: [item]}
+      : {event: String(item.event || ''), posts: Array.isArray(item.posts) ? item.posts : []})
+      .map(group => ({event: group.event, posts: group.posts.map(postUrl).filter(Boolean)}))
+      .filter(group => group.posts.length);
+  }
+  function buildDeck(group, startIndex, total, panels) {
+    const count = group.posts.length;
+    const deck = document.createElement('div');
+    deck.className = 'deck';
+    deck.dataset.count = String(count);
+    deck.setAttribute('role', 'group');
+    deck.setAttribute('aria-roledescription', 'stack of posts');
+    deck.setAttribute('aria-label', `${group.event || 'Community updates'}, ${count} posts`);
+    const head = document.createElement('div');
+    head.className = 'deck-head';
+    const title = document.createElement('h3');
+    title.className = 'deck-title';
+    title.textContent = group.event || 'Community updates';
+    const badge = document.createElement('span');
+    badge.className = 'deck-badge';
+    badge.textContent = `${count} posts`;
+    head.append(title, badge);
+    const stack = document.createElement('div');
+    stack.className = 'deck-stack';
+    const cards = group.posts.map((url, i) => {
+      const card = document.createElement('article');
+      card.className = 'social-panel deck-card';
+      card.append(createCard(url, startIndex + i, total));
+      stack.append(card);
+      panels.push({panel: card, url});
+      return card;
+    });
+    const controls = document.createElement('div');
+    controls.className = 'deck-controls';
+    const prev = document.createElement('button');
+    prev.type = 'button';
+    prev.className = 'deck-prev';
+    prev.textContent = '‹ Previous';
+    const status = document.createElement('span');
+    status.className = 'deck-status';
+    status.setAttribute('aria-live', 'polite');
+    const next = document.createElement('button');
+    next.type = 'button';
+    next.className = 'deck-next';
+    next.textContent = 'Next ›';
+    controls.append(prev, status, next);
+    let current = 0;
+    const show = index => {
+      current = (index + count) % count;
+      cards.forEach((card, i) => {
+        const active = i === current;
+        card.classList.toggle('is-active', active);
+        card.toggleAttribute('inert', !active);
+        card.setAttribute('aria-hidden', String(!active));
+      });
+      status.textContent = `Post ${current + 1} of ${count}`;
+    };
+    prev.addEventListener('click', () => show(current - 1));
+    next.addEventListener('click', () => show(current + 1));
+    show(0);
+    deck.append(head, stack, controls);
+    return deck;
+  }
+  function renderPosts(data) {
+    const groups = normalize(data);
+    if (!groups.length) return;
+    const total = groups.reduce((sum, group) => sum + group.posts.length, 0);
+    const panels = [];
+    let index = 0;
+    groups.forEach(group => {
+      if (group.posts.length === 1) {
+        const panel = document.createElement('article');
+        panel.className = 'social-panel';
+        panel.append(createCard(group.posts[0], index, total));
+        grid.append(panel);
+        panels.push({panel, url: group.posts[0]});
+      } else {
+        grid.append(buildDeck(group, index, total, panels));
+      }
+      index += group.posts.length;
     });
     if (fallback) fallback.hidden = true;
     if (!('IntersectionObserver' in window)) { loadEmbeds(panels); return; }
@@ -458,7 +531,6 @@ function initCommunityMap() {
   label.classList.add('pin-label');
   label.setAttribute('aria-hidden', 'true');
   map.append(label);
-  const syncPressed = () => items.forEach(item => item.setAttribute('aria-pressed', String(Boolean(locked) && item.querySelector('strong').textContent.trim() === locked.querySelector('title').textContent.trim())));
   function highlight(pin) {
     pins.forEach(point => point.classList.toggle('is-active', point === pin));
     lowerSvg?.querySelectorAll('.place-pin').forEach(point => point.classList.toggle('is-active', point.dataset.community === pin?.querySelector('title').textContent.trim()));
@@ -474,8 +546,6 @@ function initCommunityMap() {
     const name = pin.querySelector('title').textContent.trim();
     const item = items.find(row => row.querySelector('strong').textContent.trim() === name);
     if (!item) return;
-    item.setAttribute('role', 'button');
-    item.setAttribute('aria-pressed', 'false');
     [pin, item].forEach(target => {
       target.setAttribute('tabindex', target.getAttribute('display') === 'none' ? '-1' : '0');
       target.addEventListener('mouseenter', () => highlight(pin));
@@ -490,11 +560,10 @@ function initCommunityMap() {
         if (event.target.closest('a')) return;
         locked = locked === pin ? null : pin;
         highlight(locked);
-        syncPressed();
       };
       target.addEventListener('click', toggle);
       target.addEventListener('keydown', event => {
-        if (event.key === 'Escape') { locked = null; highlight(null); syncPressed(); return; }
+        if (event.key === 'Escape') { locked = null; highlight(null); return; }
         if (event.target.closest('a')) return;
         if (event.key !== 'Enter' && event.key !== ' ') return;
         event.preventDefault();
@@ -531,7 +600,7 @@ function initCommunityMap() {
       marker.addEventListener('mouseleave', () => highlight(focused || locked));
       marker.addEventListener('focusin', () => highlight(sourcePin));
       marker.addEventListener('focusout', () => highlight(focused || locked));
-      const activate = () => { locked = sourcePin; highlight(sourcePin); syncPressed(); item.focus(); };
+      const activate = () => { locked = sourcePin; highlight(sourcePin); item.focus(); };
       marker.addEventListener('click', activate);
       marker.addEventListener('keydown', event => {
         if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); activate(); }

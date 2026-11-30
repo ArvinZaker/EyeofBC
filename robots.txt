@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://eyesofbc.ca/sitemap.xml

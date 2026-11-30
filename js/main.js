@@ -83,7 +83,7 @@ function initInstagram() {
       return valid ? url.href : null;
     } catch { return null; }
   };
-  function createCard(url) {
+  function createCard(url, index = 0, total = 1) {
     const quote = document.createElement('blockquote');
     quote.className = 'instagram-media';
     quote.dataset.instgrmPermalink = url;
@@ -98,14 +98,16 @@ function initInstagram() {
     const link = document.createElement('a');
     link.href = url;
     link.textContent = 'View on Instagram ↗';
+    const place = document.querySelector(`.reached-list [data-post="${url}"] strong`)?.textContent.trim();
+    link.setAttribute('aria-label', place ? `View on Instagram: ${place} post` : `View on Instagram: community update ${index + 1} of ${total}`);
     quote.append(eyebrow, title, note, link);
     return quote;
   }
   function verifyEmbeds(panels) {
     setTimeout(() => {
-      panels.forEach(({panel, url}) => {
+      panels.forEach(({panel, url}, i) => {
         const frame = panel.querySelector('iframe.instagram-media');
-        if (frame && frame.offsetHeight < 50) panel.replaceChildren(createCard(url));
+        if (frame && frame.offsetHeight < 50) panel.replaceChildren(createCard(url, i, panels.length));
       });
     }, 4000);
   }
@@ -128,10 +130,10 @@ function initInstagram() {
   function renderPosts(urls) {
     const posts = urls.map(postUrl).filter(Boolean);
     if (!posts.length) return;
-    const panels = posts.map(url => {
+    const panels = posts.map((url, i) => {
       const panel = document.createElement('article');
       panel.className = 'social-panel';
-      panel.append(createCard(url));
+      panel.append(createCard(url, i, posts.length));
       grid.append(panel);
       return {panel, url};
     });
@@ -456,6 +458,7 @@ function initCommunityMap() {
   label.classList.add('pin-label');
   label.setAttribute('aria-hidden', 'true');
   map.append(label);
+  const syncPressed = () => items.forEach(item => item.setAttribute('aria-pressed', String(Boolean(locked) && item.querySelector('strong').textContent.trim() === locked.querySelector('title').textContent.trim())));
   function highlight(pin) {
     pins.forEach(point => point.classList.toggle('is-active', point === pin));
     lowerSvg?.querySelectorAll('.place-pin').forEach(point => point.classList.toggle('is-active', point.dataset.community === pin?.querySelector('title').textContent.trim()));
@@ -471,6 +474,8 @@ function initCommunityMap() {
     const name = pin.querySelector('title').textContent.trim();
     const item = items.find(row => row.querySelector('strong').textContent.trim() === name);
     if (!item) return;
+    item.setAttribute('role', 'button');
+    item.setAttribute('aria-pressed', 'false');
     [pin, item].forEach(target => {
       target.setAttribute('tabindex', target.getAttribute('display') === 'none' ? '-1' : '0');
       target.addEventListener('mouseenter', () => highlight(pin));
@@ -485,10 +490,11 @@ function initCommunityMap() {
         if (event.target.closest('a')) return;
         locked = locked === pin ? null : pin;
         highlight(locked);
+        syncPressed();
       };
       target.addEventListener('click', toggle);
       target.addEventListener('keydown', event => {
-        if (event.key === 'Escape') { locked = null; highlight(null); return; }
+        if (event.key === 'Escape') { locked = null; highlight(null); syncPressed(); return; }
         if (event.target.closest('a')) return;
         if (event.key !== 'Enter' && event.key !== ' ') return;
         event.preventDefault();
@@ -525,7 +531,7 @@ function initCommunityMap() {
       marker.addEventListener('mouseleave', () => highlight(focused || locked));
       marker.addEventListener('focusin', () => highlight(sourcePin));
       marker.addEventListener('focusout', () => highlight(focused || locked));
-      const activate = () => { locked = sourcePin; highlight(sourcePin); item.focus(); };
+      const activate = () => { locked = sourcePin; highlight(sourcePin); syncPressed(); item.focus(); };
       marker.addEventListener('click', activate);
       marker.addEventListener('keydown', event => {
         if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); activate(); }

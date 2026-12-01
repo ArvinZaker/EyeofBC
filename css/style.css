@@ -517,7 +517,6 @@ blockquote.instagram-media { width:100%; min-width:0; max-width:100%; margin:0 a
 .bc-map .pin { cursor:pointer; }
 .bc-map .pin:focus-visible { outline:3px solid var(--blue); outline-offset:3px; }
 .bc-map .pin.is-active .pin-shape,.bc-map .pin:focus-visible .pin-shape { transform:scale(1.35); stroke-width:1.4; }
-.pin-label { fill:var(--heading); stroke:var(--surface-alt); stroke-width:3px; paint-order:stroke; font:600 11px system-ui,sans-serif; pointer-events:none; }
 .home .journey-footer { position:relative; margin-top:2rem; grid-template-columns:repeat(2,minmax(0,1fr)); gap:2rem 3rem; padding:3rem max(2rem,calc((100% - 1200px) / 2)) 2.5rem; background:var(--band-bg); border:0; border-radius:0; color:var(--band-fg); }
 .journey-col { display:grid; grid-template-columns:auto minmax(0,1fr); gap:1.25rem; align-items:start; }
 .journey-col + .journey-col { border-left:1px solid var(--band-divider); padding-left:2.5rem; }
@@ -591,7 +590,10 @@ body:not(.home) .card p + p { margin-top:.65rem; }
 .cluster-pin path { fill:var(--gold); stroke:var(--navy); stroke-width:1.5; }
 .cluster-pin text { fill:var(--navy); font:700 10px system-ui,sans-serif; text-anchor:middle; pointer-events:none; }
 .cluster-pin:focus-visible { outline:3px solid var(--blue); outline-offset:3px; }
-.cluster-pin:focus-visible path { stroke-width:3; }
+.cluster-pin:focus-visible path,.cluster-pin.is-active path { stroke-width:3; }
+.map-event-selection { margin:.6rem 0 0; padding-left:1.25rem; text-align:left; }
+.map-event-selection li + li { margin-top:.3rem; }
+[data-precision="community"] .pin-shape { stroke-dasharray:2 1; }
 @media (prefers-reduced-motion: reduce) { .map-stage > div { animation:none !important; transition:none !important; } }
 
 /* Regional map inherits the same light and dark map palette as BC. */
@@ -615,9 +617,7 @@ body:not(.home) .card p + p { margin-top:.65rem; }
 
 /* Stacked deck: several posts about one event */
 .deck { min-width:0; }
-.deck-head { display:flex; align-items:baseline; justify-content:space-between; gap:.75rem; margin:0 0 .5rem; }
-.deck-title { margin:0; font:600 1.05rem/1.3 Georgia,serif; color:var(--heading); }
-.deck-badge { flex:none; padding:.15rem .6rem; border:1px solid var(--line-strong); border-radius:30px; font-size:.875rem; color:var(--ink); }
+.deck-title { margin:0 0 .5rem; font:600 1.05rem/1.3 Georgia,serif; color:var(--heading); }
 .deck-stack { --o:8px; position:relative; isolation:isolate; display:grid; padding:0 var(--o) var(--o) 0; }
 .deck-stack::before, .deck-stack::after { content:""; position:absolute; z-index:-1; border:1px solid var(--line); border-radius:10px; background:var(--ig-surface); }
 .deck-stack::before { top:var(--o); left:var(--o); right:0; bottom:0; }
@@ -627,7 +627,7 @@ body:not(.home) .card p + p { margin-top:.65rem; }
 .deck:not([data-count="2"]) .deck-stack::after { display:block; top:var(--o); left:var(--o); right:0; bottom:0; }
 .deck-card { grid-area:1 / 1; align-self:stretch; }
 .deck-card:not(.is-active) { visibility:hidden; pointer-events:none; }
-.deck-controls { display:flex; align-items:center; justify-content:space-between; gap:.75rem; margin-top:.6rem; }
-.deck-controls button { min-height:40px; padding:.3rem 1rem; border:1px solid var(--line-strong); border-radius:30px; background:var(--surface); color:var(--heading); font:inherit; font-size:.875rem; font-weight:600; cursor:pointer; }
+.deck-controls { display:flex; align-items:center; justify-content:center; gap:.75rem; margin-top:.6rem; }
+.deck-controls button { min-height:44px; min-width:44px; padding:.3rem .65rem; border:1px solid var(--line-strong); border-radius:30px; background:var(--surface); color:var(--heading); font:inherit; font-size:.875rem; font-weight:600; cursor:pointer; }
 .deck-controls button:hover { background:var(--surface-hover); }
 .deck-status { font-size:.875rem; color:var(--ink); }

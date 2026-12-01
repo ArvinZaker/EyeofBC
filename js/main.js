@@ -83,7 +83,7 @@ function initInstagram() {
       return valid ? url.href : null;
     } catch { return null; }
   };
-  function createCard(url, index = 0, total = 1) {
+  function createCard(url, index = 0, total = 1, compact = false) {
     const quote = document.createElement('blockquote');
     quote.className = 'instagram-media';
     quote.dataset.instgrmPermalink = url;
@@ -100,14 +100,15 @@ function initInstagram() {
     link.textContent = 'View on Instagram ↗';
     const place = document.querySelector(`.reached-list [data-post="${url}"]`)?.dataset.community;
     link.setAttribute('aria-label', place ? `View on Instagram: ${place} post` : `View on Instagram: community update ${index + 1} of ${total}`);
-    quote.append(eyebrow, title, note, link);
+    if (!compact) quote.append(eyebrow, title, note);
+    quote.append(link);
     return quote;
   }
   function verifyEmbeds(panels) {
     setTimeout(() => {
       panels.forEach(({panel, url}, i) => {
         const frame = panel.querySelector('iframe.instagram-media');
-        if (frame && frame.offsetHeight < 50) panel.replaceChildren(createCard(url, i, panels.length));
+        if (frame && frame.offsetHeight < 50) panel.replaceChildren(createCard(url, i, panels.length, panel.classList.contains('deck-card')));
       });
     }, 4000);
   }
@@ -142,21 +143,15 @@ function initInstagram() {
     deck.setAttribute('role', 'group');
     deck.setAttribute('aria-roledescription', 'stack of posts');
     deck.setAttribute('aria-label', `${group.event || 'Community updates'}, ${count} posts`);
-    const head = document.createElement('div');
-    head.className = 'deck-head';
     const title = document.createElement('h3');
     title.className = 'deck-title';
     title.textContent = group.event || 'Community updates';
-    const badge = document.createElement('span');
-    badge.className = 'deck-badge';
-    badge.textContent = `${count} posts`;
-    head.append(title, badge);
     const stack = document.createElement('div');
     stack.className = 'deck-stack';
     const cards = group.posts.map((url, i) => {
       const card = document.createElement('article');
       card.className = 'social-panel deck-card';
-      card.append(createCard(url, startIndex + i, total));
+      card.append(createCard(url, startIndex + i, total, true));
       stack.append(card);
       panels.push({panel: card, url});
       return card;
@@ -166,14 +161,16 @@ function initInstagram() {
     const prev = document.createElement('button');
     prev.type = 'button';
     prev.className = 'deck-prev';
-    prev.textContent = '‹ Previous';
+    prev.textContent = '‹';
+    prev.setAttribute('aria-label', 'Previous post');
     const status = document.createElement('span');
     status.className = 'deck-status';
     status.setAttribute('aria-live', 'polite');
     const next = document.createElement('button');
     next.type = 'button';
     next.className = 'deck-next';
-    next.textContent = 'Next ›';
+    next.textContent = '›';
+    next.setAttribute('aria-label', 'Next post');
     controls.append(prev, status, next);
     let current = 0;
     const show = index => {
@@ -184,12 +181,12 @@ function initInstagram() {
         card.toggleAttribute('inert', !active);
         card.setAttribute('aria-hidden', String(!active));
       });
-      status.textContent = `Post ${current + 1} of ${count}`;
+      status.textContent = `${current + 1} / ${count}`;
     };
     prev.addEventListener('click', () => show(current - 1));
     next.addEventListener('click', () => show(current + 1));
     show(0);
-    deck.append(head, stack, controls);
+    deck.append(title, stack, controls);
     return deck;
   }
   function renderPosts(data) {
@@ -424,6 +421,10 @@ function clusterPins(pins, distance = 13) {
       break;
     }
   }
+  for (const group of groups) {
+    group.x = group.pins.reduce((sum, pin) => sum + Number(pin.dataset.x), 0) / group.pins.length;
+    group.y = group.pins.reduce((sum, pin) => sum + Number(pin.dataset.y), 0) / group.pins.length;
+  }
   return groups;
 }
 
@@ -445,176 +446,187 @@ function createMapViewController(bcView, lowerView, back, reducedMotion) {
 function initCommunityMap() {
   const map = document.querySelector('#bc-map');
   if (!map) return;
-  const items = [...document.querySelectorAll('.reached-list li')];
-  const lowerCommunities = ['Agassiz', 'Abbotsford', 'Richmond', 'Vancouver', 'Surrey', 'New Westminster'];
-  const pins = [...map.querySelectorAll('.pin')];
+
+  const items = new Map([...document.querySelectorAll('.reached-list [data-event]')]
+    .map(row => [row.dataset.event, row]));
   const bcView = document.querySelector('#bc-view');
   const lowerView = document.querySelector('#lower-mainland-view');
   const back = document.querySelector('#back-to-bc');
-  let lowerSvg, locked = null, focused = null;
-  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const changeView = createMapViewController(bcView, lowerView, back, reducedMotion);
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const changeView = createMapViewController(bcView, lowerView, back, reduceMotion);
+  const svgNamespace = 'http://www.w3.org/2000/svg';
   const status = document.createElement('p');
   status.setAttribute('role', 'status');
-  bcView.parentElement.append(status);
-  lowerView.setAttribute('tabindex', '-1');
-  let trigger = null, triggerPins = [], pending = false, failed = false;
-  function visibleTrigger() {
-    if (trigger && (bcView.contains(trigger) || items.includes(trigger)) && trigger.getAttribute('display') !== 'none') return trigger;
-    return [...map.querySelectorAll('.cluster-pin')].find(marker =>
-      marker.members.some(pin => triggerPins.includes(pin))) ||
-      triggerPins.find(pin => pin.getAttribute('display') !== 'none') ||
-      map.querySelector('.cluster-pin') || pins.find(pin => pin.getAttribute('display') !== 'none');
+  const selection = document.createElement('ul');
+  selection.className = 'map-event-selection';
+  selection.setAttribute('aria-label', 'Events at this map marker');
+  selection.hidden = true;
+  bcView.parentElement.append(status, selection);
+  const provincePins = [...map.querySelectorAll('.pin')];
+  const isRegional = pin => pin.dataset.regional === '1';
+  let active = [];
+  let returnEvents = [];
+  let regionalView;
+  let pending = false;
+  let failed = false;
+
+  function highlight(events) {
+    const chosen = new Set(events);
+    items.forEach((row, event) => row.classList.toggle('is-active', chosen.has(event)));
+    for (const view of [map, regionalView]) {
+      view?.querySelectorAll('[data-event]').forEach(pin => pin.classList.toggle('is-active', chosen.has(pin.dataset.event)));
+      view?.querySelectorAll('.cluster-pin').forEach(pin => {
+        pin.classList.toggle('is-active', pin.members.some(member => chosen.has(member.dataset.event)));
+      });
+    }
   }
-  function setView(next, source) {
-    if (next === 'lower') {
-      if (source) {
-        trigger = source;
-        triggerPins = source.members || (pins.includes(source) ? [source] : []);
+
+  function showEvents(pins) {
+    active = pins.map(pin => pin.dataset.event);
+    highlight(active);
+    selection.replaceChildren();
+    for (const id of active) {
+      const row = items.get(id);
+      const link = document.createElement('a');
+      link.href = row.querySelector('.post-link').href;
+      link.textContent = row.querySelector('strong').textContent;
+      const item = document.createElement('li');
+      item.append(link);
+      selection.append(item);
+    }
+    selection.hidden = false;
+    selection.querySelector('a')?.focus();
+  }
+
+  function bindMarker(marker, activate, ids) {
+    marker.setAttribute('role', 'button');
+    marker.setAttribute('tabindex', '0');
+    marker.addEventListener('click', activate);
+    marker.addEventListener('keydown', event => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        activate();
       }
-      if (!lowerSvg) {
+    });
+    for (const type of ['mouseenter', 'focusin']) marker.addEventListener(type, () => highlight(ids));
+    for (const type of ['mouseleave', 'focusout']) marker.addEventListener(type, () => highlight(active));
+  }
+
+  function setView(view, from = []) {
+    if (view === 'lower') {
+      if (from.length) returnEvents = from.map(pin => pin.dataset.event);
+      if (!regionalView) {
         pending = !failed;
         status.textContent = failed ? 'Regional map could not load.' : 'Loading regional map…';
         return;
       }
       pending = false;
-      status.textContent = '';
       changeView('lower');
+      renderClusters(regionalView, [...regionalView.querySelectorAll('.place-pin')], true);
       back.focus();
-      if (document.activeElement !== back) lowerView.focus();
     } else {
       pending = false;
       const returning = bcView.hidden;
       changeView('bc');
-      if (returning) visibleTrigger()?.focus();
+      if (returning) {
+        const marker = [...map.querySelectorAll('.cluster-pin')].find(pin =>
+          pin.members.some(member => returnEvents.includes(member.dataset.event)));
+        const single = provincePins.find(pin => returnEvents.includes(pin.dataset.event) && pin.getAttribute('display') !== 'none');
+        (marker || single)?.focus();
+      }
     }
+    status.textContent = '';
+    selection.hidden = true;
   }
-  window.setCommunityMapView = setView;
-  function renderClusters() {
-    const activeMembers = document.activeElement?.members;
-    map.querySelectorAll('.cluster-pin').forEach(marker => marker.remove());
-    pins.forEach(pin => { pin.removeAttribute('display'); pin.setAttribute('tabindex', '0'); });
-    const scale = map.getBoundingClientRect().width / 400 || 1;
-    const groups = clusterPins(pins, 16 / scale);
-    groups.forEach(group => {
-      if (group.pins.length === 1) return;
-      group.pins.forEach(pin => { pin.setAttribute('display', 'none'); pin.setAttribute('tabindex', '-1'); });
-      const marker = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+
+  function renderClusters(view, pins, regional) {
+    if (!view.getBoundingClientRect().width) return;
+    const focusedMarker = document.activeElement?.members;
+    view.querySelectorAll('.cluster-pin').forEach(marker => marker.remove());
+    pins.forEach(pin => {
+      pin.removeAttribute('display');
+      pin.setAttribute('tabindex', '0');
+    });
+    const viewScale = view.getBoundingClientRect().width / view.viewBox.baseVal.width;
+    for (const group of clusterPins(pins, 18 / viewScale)) {
+      if (group.pins.length === 1) continue;
+      const ids = group.pins.map(pin => pin.dataset.event);
+      group.pins.forEach(pin => {
+        pin.setAttribute('display', 'none');
+        pin.setAttribute('tabindex', '-1');
+      });
+      const marker = document.createElementNS(svgNamespace, 'g');
       marker.classList.add('cluster-pin');
       marker.members = group.pins;
-      marker.setAttribute('transform', `translate(${group.x} ${group.y})`);
-      marker.setAttribute('tabindex', '0');
-      marker.setAttribute('role', 'button');
-      marker.setAttribute('aria-label', `${group.pins.length} communities in Lower Mainland and Fraser Valley. Open regional map.`);
-      const shape = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      const markerScale = Math.max(1, .85 / viewScale);
+      marker.setAttribute('transform', `translate(${group.x} ${group.y}) scale(${markerScale})`);
+      const opensRegional = !regional && group.pins.every(isRegional);
+      marker.setAttribute('aria-label', `${ids.length} nearby events. ${opensRegional ? 'Open regional map.' : 'Show events.'}`);
+      const shape = document.createElementNS(svgNamespace, 'path');
       shape.setAttribute('d', 'M0 0C-4-6-11-13-11-20A11 11 0 1 1 11-20C11-13 4-6 0 0Z');
-      const count = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+      const count = document.createElementNS(svgNamespace, 'text');
       count.setAttribute('y', '-17');
       count.textContent = clusterCountText(group);
       marker.append(shape, count);
-      const open = () => setView('lower', marker);
-      marker.addEventListener('click', open);
-      marker.addEventListener('keydown', event => {
-        if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); open(); }
-      });
-      map.append(marker);
-    });
-    if (activeMembers && !bcView.hidden) {
-      const replacement = [...map.querySelectorAll('.cluster-pin')].find(marker =>
-        marker.members.some(pin => activeMembers.includes(pin))) ||
-        activeMembers.find(pin => pin.getAttribute('display') !== 'none');
-      replacement?.focus();
+      bindMarker(marker, () => {
+        if (opensRegional && !failed) setView('lower', group.pins);
+        else showEvents(group.pins);
+      }, ids);
+      view.append(marker);
     }
+    if (focusedMarker) {
+      const replacement = [...view.querySelectorAll('.cluster-pin')].find(marker =>
+        marker.members.some(pin => focusedMarker.includes(pin)));
+      const single = focusedMarker.find(pin => view.contains(pin) && pin.getAttribute('display') !== 'none');
+      (replacement || single)?.focus();
+    }
+    highlight(active);
   }
-  renderClusters();
-  if ('ResizeObserver' in window) new ResizeObserver(renderClusters).observe(map);
-  const label = document.createElementNS('http://www.w3.org/2000/svg', 'text');
-  label.classList.add('pin-label');
-  label.setAttribute('aria-hidden', 'true');
-  map.append(label);
-  function highlight(pin) {
-    pins.forEach(point => point.classList.toggle('is-active', point === pin));
-    lowerSvg?.querySelectorAll('.place-pin').forEach(point => point.classList.toggle('is-active', point.dataset.community === pin?.querySelector('title').textContent.trim()));
-    items.forEach(item => item.classList.toggle('is-active', item.dataset.community === pin?.querySelector('title').textContent.trim()));
-    label.textContent = pin ? pin.querySelector('title').textContent.trim() : '';
-    if (!pin) return;
-    const x = Number(pin.dataset.x), y = Number(pin.dataset.y);
-    label.setAttribute('x', x > 240 ? x - 12 : x + 12);
-    label.setAttribute('y', y - 14);
-    label.setAttribute('text-anchor', x > 240 ? 'end' : 'start');
+
+  const preparePin = pin => {
+    const title = pin.querySelector('title').textContent;
+    pin.setAttribute('aria-label', title);
+    bindMarker(pin, () => showEvents([pin]), [pin.dataset.event]);
+  };
+  provincePins.forEach(preparePin);
+  renderClusters(map, provincePins, false);
+  if ('ResizeObserver' in window) {
+    new ResizeObserver(() => {
+      if (!bcView.hidden) renderClusters(map, provincePins, false);
+      if (regionalView && !lowerView.hidden) renderClusters(regionalView, [...regionalView.querySelectorAll('.place-pin')], true);
+    }).observe(bcView.parentElement);
   }
-  pins.forEach(pin => {
-    const name = pin.querySelector('title').textContent.trim();
-    const matchingEvents = items.filter(row => row.dataset.community === name);
-    if (!matchingEvents.length) return;
-    [pin, ...matchingEvents].forEach(target => {
-      target.setAttribute('tabindex', target.getAttribute('display') === 'none' ? '-1' : '0');
-      target.addEventListener('mouseenter', () => highlight(pin));
-      target.addEventListener('mouseleave', () => highlight(focused || locked));
-      target.addEventListener('focusin', () => { focused = pin; highlight(pin); });
-      target.addEventListener('focusout', event => {
-        if (target.contains(event.relatedTarget)) return;
-        focused = null;
-        highlight(locked);
-      });
-      const toggle = event => {
-        if (event.target.closest('a')) return;
-        locked = locked === pin ? null : pin;
-        highlight(locked);
-      };
-      target.addEventListener('click', toggle);
-      target.addEventListener('keydown', event => {
-        if (event.key === 'Escape') { locked = null; highlight(null); return; }
-        if (event.target.closest('a')) return;
-        if (event.key !== 'Enter' && event.key !== ' ') return;
-        event.preventDefault();
-        toggle(event);
-      });
+  for (const [id, row] of items) {
+    const pin = provincePins.find(marker => marker.dataset.event === id);
+    row.addEventListener('mouseenter', () => highlight([id]));
+    row.addEventListener('mouseleave', () => highlight(active));
+    row.addEventListener('focusin', () => highlight([id]));
+    row.addEventListener('focusout', () => highlight(active));
+    row.addEventListener('click', event => {
+      if (event.target.closest('a') || !pin) return;
+      active = [id];
+      highlight(active);
+      if (isRegional(pin) && !failed) setView('lower', [pin]);
+      else if (lowerView.hidden === false) setView('bc');
     });
-    matchingEvents.forEach(item => {
-      const showRegion = () => setView(lowerCommunities.includes(name) ? 'lower' : 'bc', item);
-      item.addEventListener('click', event => {
-        if (!event.target.closest('a')) showRegion();
-      });
-      item.addEventListener('keydown', event => {
-        if ((event.key === 'Enter' || event.key === ' ') && !event.target.closest('a')) showRegion();
-      });
-    });
-  });
+  }
   back.addEventListener('click', () => setView('bc'));
-  fetch('assets/lower-mainland-map.svg?v=20261130c').then(response => {
+  fetch('assets/lower-mainland-map.svg?v=20261130d').then(response => {
     if (!response.ok) throw new Error('Regional map');
     return response.text();
   }).then(svg => {
     const holder = document.createElement('div');
     holder.innerHTML = svg;
-    lowerSvg = holder.querySelector('svg');
-    if (!lowerSvg || holder.querySelector('parsererror')) throw new Error('Regional SVG');
-    lowerView.replaceChildren(lowerSvg);
-    lowerSvg.querySelectorAll('.place-pin').forEach(marker => {
-      const name = marker.dataset.community;
-      const item = items.find(row => row.dataset.community === name);
-      if (!item) return;
-      marker.setAttribute('tabindex', '0');
-      marker.setAttribute('role', 'button');
-      marker.setAttribute('aria-label', `Show events in ${name}`);
-      const sourcePin = pins.find(pin => pin.querySelector('title').textContent.trim() === name);
-      marker.addEventListener('mouseenter', () => highlight(sourcePin));
-      marker.addEventListener('mouseleave', () => highlight(focused || locked));
-      marker.addEventListener('focusin', () => highlight(sourcePin));
-      marker.addEventListener('focusout', () => highlight(focused || locked));
-      const activate = () => { locked = sourcePin; highlight(sourcePin); item.focus(); };
-      marker.addEventListener('click', activate);
-      marker.addEventListener('keydown', event => {
-        if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); activate(); }
-      });
-    });
-    highlight(focused || locked);
+    regionalView = holder.querySelector('svg');
+    if (!regionalView) throw new Error('Regional map');
+    lowerView.replaceChildren(regionalView);
+    regionalView.querySelectorAll('.place-pin').forEach(preparePin);
     if (pending) setView('lower');
+    highlight(active);
   }).catch(() => {
-    lowerSvg = null;
+    regionalView = null;
     failed = true;
+    if (pending) status.textContent = 'Regional map could not load.';
     pending = false;
-    status.textContent = 'Regional map could not load.';
   });
 }

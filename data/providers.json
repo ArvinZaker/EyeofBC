@@ -8,8 +8,8 @@
     "website": "https://visionlossrehab.ca/en/locations",
     "source_url": "https://visionlossrehab.ca/en/locations",
     "last_confirmed": "2026-11-14",
-    "lat": 49.05,
-    "lon": -122.29
+    "lat": 49.0474531,
+    "lon": -122.2939924
   },
   {
     "organization": "Vision Loss Rehabilitation Canada, New Westminster",
@@ -20,8 +20,8 @@
     "website": "https://visionlossrehab.ca/en/locations",
     "source_url": "https://visionlossrehab.ca/en/locations",
     "last_confirmed": "2026-11-14",
-    "lat": 49.21,
-    "lon": -122.92
+    "lat": 49.2134839,
+    "lon": -122.9217729
   },
   {
     "organization": "Vision Loss Rehabilitation Canada, Kelowna",
@@ -32,8 +32,8 @@
     "website": "https://visionlossrehab.ca/en/locations",
     "source_url": "https://visionlossrehab.ca/en/locations",
     "last_confirmed": "2026-11-14",
-    "lat": 49.88,
-    "lon": -119.49
+    "lat": 49.8847241,
+    "lon": -119.4917626
   },
   {
     "organization": "Vision Loss Rehabilitation Canada, Prince George",
@@ -44,8 +44,8 @@
     "website": "https://visionlossrehab.ca/en/locations",
     "source_url": "https://visionlossrehab.ca/en/locations",
     "last_confirmed": "2026-11-14",
-    "lat": 53.92,
-    "lon": -122.75
+    "lat": 53.9157309,
+    "lon": -122.7505285
   },
   {
     "organization": "Vision Loss Rehabilitation Canada, Kamloops",
@@ -56,8 +56,8 @@
     "website": "https://visionlossrehab.ca/en/locations",
     "source_url": "https://visionlossrehab.ca/en/locations",
     "last_confirmed": "2026-11-14",
-    "lat": 50.67,
-    "lon": -120.33
+    "lat": 50.6742308,
+    "lon": -120.3282766
   },
   {
     "organization": "Vision Loss Rehabilitation Canada, Victoria",
@@ -68,7 +68,7 @@
     "website": "https://visionlossrehab.ca/en/locations",
     "source_url": "https://visionlossrehab.ca/en/locations",
     "last_confirmed": "2026-11-14",
-    "lat": 48.43,
-    "lon": -123.36
+    "lat": 48.4291026,
+    "lon": -123.3641427
   }
 ]

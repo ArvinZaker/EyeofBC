@@ -443,6 +443,24 @@ function createMapViewController(bcView, lowerView, back, reducedMotion) {
   };
 }
 
+function clusterZoomBounds(pins, current, original) {
+  const xs = pins.map(pin => Number(pin.dataset.x));
+  const ys = pins.map(pin => Number(pin.dataset.y));
+  const xSpan = Math.max(...xs) - Math.min(...xs);
+  const ySpan = Math.max(...ys) - Math.min(...ys);
+  if (xSpan === 0 && ySpan === 0) return null;
+
+  const aspect = original.width / original.height;
+  const width = Math.max(26, Math.max(xSpan, ySpan * aspect) * 2.8);
+  if (width >= current.width * .92) return null;
+
+  const height = width / aspect;
+  const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+  const x = clamp((Math.min(...xs) + Math.max(...xs) - width) / 2, original.x, original.x + original.width - width);
+  const y = clamp((Math.min(...ys) + Math.max(...ys) - height) / 2, original.y, original.y + original.height - height);
+  return {x, y, width, height};
+}
+
 function initCommunityMap() {
   const map = document.querySelector('#bc-map');
   if (!map) return;
@@ -457,16 +475,13 @@ function initCommunityMap() {
   const svgNamespace = 'http://www.w3.org/2000/svg';
   const status = document.createElement('p');
   status.setAttribute('role', 'status');
-  const selection = document.createElement('ul');
-  selection.className = 'map-event-selection';
-  selection.setAttribute('aria-label', 'Events at this map marker');
-  selection.hidden = true;
-  bcView.parentElement.append(status, selection);
+  bcView.parentElement.append(status);
   const provincePins = [...map.querySelectorAll('.pin')];
   const isRegional = pin => pin.dataset.regional === '1';
   let active = [];
   let returnEvents = [];
-  let regionalView;
+  let regionalView, regionalBounds;
+  const zoomHistory = [];
   let pending = false;
   let failed = false;
 
@@ -484,18 +499,29 @@ function initCommunityMap() {
   function showEvents(pins) {
     active = pins.map(pin => pin.dataset.event);
     highlight(active);
-    selection.replaceChildren();
-    for (const id of active) {
-      const row = items.get(id);
-      const link = document.createElement('a');
-      link.href = row.querySelector('.post-link').href;
-      link.textContent = row.querySelector('strong').textContent;
-      const item = document.createElement('li');
-      item.append(link);
-      selection.append(item);
+    items.get(active[0])?.querySelector('.post-link')?.focus();
+    highlight(active);
+  }
+
+  function setRegionalBounds(bounds) {
+    regionalView.setAttribute('viewBox', `${bounds.x} ${bounds.y} ${bounds.width} ${bounds.height}`);
+    lowerView.classList.toggle('is-zoomed', bounds.width < regionalBounds.width);
+    back.textContent = zoomHistory.length ? 'Zoom out' : 'Back to BC';
+    renderClusters(regionalView, [...regionalView.querySelectorAll('.place-pin')], true);
+  }
+
+  function zoomToCluster(pins) {
+    const {x, y, width, height} = regionalView.viewBox.baseVal;
+    const current = {x, y, width, height};
+    const next = clusterZoomBounds(pins, current, regionalBounds);
+    if (!next) {
+      showEvents(pins);
+      return;
     }
-    selection.hidden = false;
-    selection.querySelector('a')?.focus();
+    zoomHistory.push(current);
+    setRegionalBounds(next);
+    highlight(active);
+    back.focus({preventScroll: true});
   }
 
   function bindMarker(marker, activate, ids) {
@@ -522,7 +548,8 @@ function initCommunityMap() {
       }
       pending = false;
       changeView('lower');
-      renderClusters(regionalView, [...regionalView.querySelectorAll('.place-pin')], true);
+      zoomHistory.length = 0;
+      setRegionalBounds(regionalBounds);
       back.focus();
     } else {
       pending = false;
@@ -536,19 +563,27 @@ function initCommunityMap() {
       }
     }
     status.textContent = '';
-    selection.hidden = true;
   }
 
   function renderClusters(view, pins, regional) {
     if (!view.getBoundingClientRect().width) return;
     const focusedMarker = document.activeElement?.members;
     view.querySelectorAll('.cluster-pin').forEach(marker => marker.remove());
-    pins.forEach(pin => {
-      pin.removeAttribute('display');
-      pin.setAttribute('tabindex', '0');
+    const bounds = view.viewBox.baseVal;
+    const viewScale = view.getBoundingClientRect().width / bounds.width;
+    const visible = pins.filter(pin => {
+      const x = Number(pin.dataset.x), y = Number(pin.dataset.y);
+      const inView = x >= bounds.x && x <= bounds.x + bounds.width && y >= bounds.y && y <= bounds.y + bounds.height;
+      pin.setAttribute('tabindex', inView ? '0' : '-1');
+      if (inView) pin.removeAttribute('display');
+      else pin.setAttribute('display', 'none');
+      if (regional) {
+        const pinScale = Math.min(1, 1.05 / viewScale);
+        pin.setAttribute('transform', `translate(${x} ${y}) scale(${pinScale})`);
+      }
+      return inView;
     });
-    const viewScale = view.getBoundingClientRect().width / view.viewBox.baseVal.width;
-    for (const group of clusterPins(pins, 18 / viewScale)) {
+    for (const group of clusterPins(visible, 22 / viewScale)) {
       if (group.pins.length === 1) continue;
       const ids = group.pins.map(pin => pin.dataset.event);
       group.pins.forEach(pin => {
@@ -558,10 +593,12 @@ function initCommunityMap() {
       const marker = document.createElementNS(svgNamespace, 'g');
       marker.classList.add('cluster-pin');
       marker.members = group.pins;
-      const markerScale = Math.max(1, .85 / viewScale);
+      const markerScale = 1.05 / viewScale;
       marker.setAttribute('transform', `translate(${group.x} ${group.y}) scale(${markerScale})`);
       const opensRegional = !regional && group.pins.every(isRegional);
-      marker.setAttribute('aria-label', `${ids.length} nearby events. ${opensRegional ? 'Open regional map.' : 'Show events.'}`);
+      const canZoom = regional && clusterZoomBounds(group.pins, bounds, regionalBounds);
+      const actionLabel = opensRegional && !failed ? 'Open regional map.' : canZoom ? 'Zoom in.' : 'Show event entries.';
+      marker.setAttribute('aria-label', `${ids.length} nearby events. ${actionLabel}`);
       const shape = document.createElementNS(svgNamespace, 'path');
       shape.setAttribute('d', 'M0 0C-4-6-11-13-11-20A11 11 0 1 1 11-20C11-13 4-6 0 0Z');
       const count = document.createElementNS(svgNamespace, 'text');
@@ -569,7 +606,8 @@ function initCommunityMap() {
       count.textContent = clusterCountText(group);
       marker.append(shape, count);
       bindMarker(marker, () => {
-        if (opensRegional && !failed) setView('lower', group.pins);
+        if (canZoom) zoomToCluster(group.pins);
+        else if (opensRegional && !failed) setView('lower', group.pins);
         else showEvents(group.pins);
       }, ids);
       view.append(marker);
@@ -610,7 +648,10 @@ function initCommunityMap() {
       else if (lowerView.hidden === false) setView('bc');
     });
   }
-  back.addEventListener('click', () => setView('bc'));
+  back.addEventListener('click', () => {
+    if (zoomHistory.length) setRegionalBounds(zoomHistory.pop());
+    else setView('bc');
+  });
   fetch('assets/lower-mainland-map.svg?v=20261130d').then(response => {
     if (!response.ok) throw new Error('Regional map');
     return response.text();
@@ -619,6 +660,8 @@ function initCommunityMap() {
     holder.innerHTML = svg;
     regionalView = holder.querySelector('svg');
     if (!regionalView) throw new Error('Regional map');
+    const {x, y, width, height} = regionalView.viewBox.baseVal;
+    regionalBounds = {x, y, width, height};
     lowerView.replaceChildren(regionalView);
     regionalView.querySelectorAll('.place-pin').forEach(preparePin);
     if (pending) setView('lower');

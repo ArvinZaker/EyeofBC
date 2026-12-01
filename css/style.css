@@ -591,8 +591,6 @@ body:not(.home) .card p + p { margin-top:.65rem; }
 .cluster-pin text { fill:var(--navy); font:700 10px system-ui,sans-serif; text-anchor:middle; pointer-events:none; }
 .cluster-pin:focus-visible { outline:3px solid var(--blue); outline-offset:3px; }
 .cluster-pin:focus-visible path,.cluster-pin.is-active path { stroke-width:3; }
-.map-event-selection { margin:.6rem 0 0; padding-left:1.25rem; text-align:left; }
-.map-event-selection li + li { margin-top:.3rem; }
 [data-precision="community"] .pin-shape { stroke-dasharray:2 1; }
 @media (prefers-reduced-motion: reduce) { .map-stage > div { animation:none !important; transition:none !important; } }
 
@@ -604,6 +602,7 @@ body:not(.home) .card p + p { margin-top:.65rem; }
 .lower-mainland-map .s3 { fill:var(--map-d); }
 .lower-mainland-map .place { fill:var(--heading); stroke:var(--map-edge); stroke-width:3; paint-order:stroke; }
 .lower-mainland-map .label-leader { stroke:var(--map-pin); }
+.is-zoomed .lower-mainland-map :is(.place,.label-leader) { display:none; }
 .lower-mainland-map .pin-shape { fill:var(--gold); stroke:var(--map-pin); }
 .lower-mainland-map .place-pin { cursor:pointer; }
 .lower-mainland-map .place-pin.is-active .pin-shape,

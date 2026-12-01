@@ -98,7 +98,7 @@ function initInstagram() {
     const link = document.createElement('a');
     link.href = url;
     link.textContent = 'View on Instagram ↗';
-    const place = document.querySelector(`.reached-list [data-post="${url}"] strong`)?.textContent.trim();
+    const place = document.querySelector(`.reached-list [data-post="${url}"]`)?.dataset.community;
     link.setAttribute('aria-label', place ? `View on Instagram: ${place} post` : `View on Instagram: community update ${index + 1} of ${total}`);
     quote.append(eyebrow, title, note, link);
     return quote;
@@ -446,6 +446,7 @@ function initCommunityMap() {
   const map = document.querySelector('#bc-map');
   if (!map) return;
   const items = [...document.querySelectorAll('.reached-list li')];
+  const lowerCommunities = ['Agassiz', 'Abbotsford', 'Richmond', 'Vancouver', 'Surrey', 'New Westminster'];
   const pins = [...map.querySelectorAll('.pin')];
   const bcView = document.querySelector('#bc-view');
   const lowerView = document.querySelector('#lower-mainland-view');
@@ -534,7 +535,7 @@ function initCommunityMap() {
   function highlight(pin) {
     pins.forEach(point => point.classList.toggle('is-active', point === pin));
     lowerSvg?.querySelectorAll('.place-pin').forEach(point => point.classList.toggle('is-active', point.dataset.community === pin?.querySelector('title').textContent.trim()));
-    items.forEach(item => item.classList.toggle('is-active', item.querySelector('strong').textContent.trim() === pin?.querySelector('title').textContent.trim()));
+    items.forEach(item => item.classList.toggle('is-active', item.dataset.community === pin?.querySelector('title').textContent.trim()));
     label.textContent = pin ? pin.querySelector('title').textContent.trim() : '';
     if (!pin) return;
     const x = Number(pin.dataset.x), y = Number(pin.dataset.y);
@@ -544,9 +545,9 @@ function initCommunityMap() {
   }
   pins.forEach(pin => {
     const name = pin.querySelector('title').textContent.trim();
-    const item = items.find(row => row.querySelector('strong').textContent.trim() === name);
-    if (!item) return;
-    [pin, item].forEach(target => {
+    const matchingEvents = items.filter(row => row.dataset.community === name);
+    if (!matchingEvents.length) return;
+    [pin, ...matchingEvents].forEach(target => {
       target.setAttribute('tabindex', target.getAttribute('display') === 'none' ? '-1' : '0');
       target.addEventListener('mouseenter', () => highlight(pin));
       target.addEventListener('mouseleave', () => highlight(focused || locked));
@@ -570,16 +571,18 @@ function initCommunityMap() {
         toggle(event);
       });
     });
-    item.addEventListener('click', event => {
-      if (event.target.closest('a')) return;
-      setView(['Agassiz', 'Abbotsford', 'Richmond', 'Vancouver'].includes(name) ? 'lower' : 'bc', item);
-    });
-    item.addEventListener('keydown', event => {
-      if ((event.key === 'Enter' || event.key === ' ') && !event.target.closest('a')) setView(['Agassiz', 'Abbotsford', 'Richmond', 'Vancouver'].includes(name) ? 'lower' : 'bc', item);
+    matchingEvents.forEach(item => {
+      const showRegion = () => setView(lowerCommunities.includes(name) ? 'lower' : 'bc', item);
+      item.addEventListener('click', event => {
+        if (!event.target.closest('a')) showRegion();
+      });
+      item.addEventListener('keydown', event => {
+        if ((event.key === 'Enter' || event.key === ' ') && !event.target.closest('a')) showRegion();
+      });
     });
   });
   back.addEventListener('click', () => setView('bc'));
-  fetch('assets/lower-mainland-map.svg').then(response => {
+  fetch('assets/lower-mainland-map.svg?v=20261130c').then(response => {
     if (!response.ok) throw new Error('Regional map');
     return response.text();
   }).then(svg => {
@@ -590,11 +593,11 @@ function initCommunityMap() {
     lowerView.replaceChildren(lowerSvg);
     lowerSvg.querySelectorAll('.place-pin').forEach(marker => {
       const name = marker.dataset.community;
-      const item = items.find(row => row.querySelector('strong').textContent.trim() === name);
+      const item = items.find(row => row.dataset.community === name);
       if (!item) return;
       marker.setAttribute('tabindex', '0');
       marker.setAttribute('role', 'button');
-      marker.setAttribute('aria-label', `Show ${name} event`);
+      marker.setAttribute('aria-label', `Show events in ${name}`);
       const sourcePin = pins.find(pin => pin.querySelector('title').textContent.trim() === name);
       marker.addEventListener('mouseenter', () => highlight(sourcePin));
       marker.addEventListener('mouseleave', () => highlight(focused || locked));

@@ -88,6 +88,8 @@
 <path class="label-leader" fill="none" stroke="#0b2d4e" stroke-width="0.8" d="M133.5 228.0 L133.5 234.0"/>
 <text class="place" fill="#0b2d4e" stroke="#f8f5ee" stroke-width="3" paint-order="stroke" font-family="DejaVu Sans, sans-serif" font-size="18" font-weight="600" x="133.5" y="254.0" text-anchor="middle">Richmond</text>
 <text class="place" fill="#0b2d4e" stroke="#f8f5ee" stroke-width="3" paint-order="stroke" font-family="DejaVu Sans, sans-serif" font-size="18" font-weight="600" x="413.4" y="453.3" text-anchor="end">Abbotsford</text>
+<text class="place" fill="#0b2d4e" stroke="#f8f5ee" stroke-width="3" paint-order="stroke" font-family="DejaVu Sans, sans-serif" font-size="18" font-weight="600" x="264.9" y="333.7" text-anchor="start">Surrey</text>
+<text class="place" fill="#0b2d4e" stroke="#f8f5ee" stroke-width="3" paint-order="stroke" font-family="DejaVu Sans, sans-serif" font-size="18" font-weight="600" x="235.8" y="242.4" text-anchor="start">New Westminster</text>
 <text class="place" fill="#0b2d4e" stroke="#f8f5ee" stroke-width="3" paint-order="stroke" font-family="DejaVu Sans, sans-serif" font-size="18" font-weight="600" x="660.1" y="442.3" text-anchor="end">Agassiz</text>
 </g>
 <g>
@@ -95,5 +97,7 @@
 <g class="place-pin" data-community="Abbotsford" transform="translate(436.3 461.6)"><path class="pin-shape" fill="#ddaa4c" stroke="#0b2d4e" stroke-width="1.4" fill-rule="evenodd" d="M 0 0 C -3.2 -6 -7.5 -10.3 -7.5 -15 A 7.5 7.5 0 1 1 7.5 -15 C 7.5 -10.3 3.2 -6 0 0 Z M 0 -18 A 3 3 0 1 0 0 -12 A 3 3 0 1 0 0 -18 Z"/><title>Abbotsford</title></g>
 <g class="place-pin" data-community="Richmond" transform="translate(133.1 226.3)"><path class="pin-shape" fill="#ddaa4c" stroke="#0b2d4e" stroke-width="1.4" fill-rule="evenodd" d="M 0 0 C -3.2 -6 -7.5 -10.3 -7.5 -15 A 7.5 7.5 0 1 1 7.5 -15 C 7.5 -10.3 3.2 -6 0 0 Z M 0 -18 A 3 3 0 1 0 0 -12 A 3 3 0 1 0 0 -18 Z"/><title>Richmond</title></g>
 <g class="place-pin" data-community="Vancouver" transform="translate(160.5 173.8)"><path class="pin-shape" fill="#ddaa4c" stroke="#0b2d4e" stroke-width="1.4" fill-rule="evenodd" d="M 0 0 C -3.2 -6 -7.5 -10.3 -7.5 -15 A 7.5 7.5 0 1 1 7.5 -15 C 7.5 -10.3 3.2 -6 0 0 Z M 0 -18 A 3 3 0 1 0 0 -12 A 3 3 0 1 0 0 -18 Z"/><title>Vancouver</title></g>
+<g class="place-pin" data-community="Surrey" transform="translate(248.2 325.5)"><path class="pin-shape" fill="#ddaa4c" stroke="#0b2d4e" stroke-width="1.4" fill-rule="evenodd" d="M 0 0 C -3.2 -6 -7.5 -10.3 -7.5 -15 A 7.5 7.5 0 1 1 7.5 -15 C 7.5 -10.3 3.2 -6 0 0 Z M 0 -18 A 3 3 0 1 0 0 -12 A 3 3 0 1 0 0 -18 Z"/><title>Surrey</title></g>
+<g class="place-pin" data-community="New Westminster" transform="translate(223.7 239.8)"><path class="pin-shape" fill="#ddaa4c" stroke="#0b2d4e" stroke-width="1.4" fill-rule="evenodd" d="M 0 0 C -3.2 -6 -7.5 -10.3 -7.5 -15 A 7.5 7.5 0 1 1 7.5 -15 C 7.5 -10.3 3.2 -6 0 0 Z M 0 -18 A 3 3 0 1 0 0 -12 A 3 3 0 1 0 0 -18 Z"/><title>New Westminster</title></g>
 </g>
 </svg>

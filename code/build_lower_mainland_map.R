@@ -77,7 +77,7 @@ for (i in seq_len(nrow(csd_cropped))) {
 lines <- c(lines, '</g>')
 
 # Reached communities in Lower Mainland / Fraser Valley (pins at census subdivision centroids, same as bc-map.svg)
-reached <- c("Agassiz", "Abbotsford", "Richmond", "Vancouver")
+reached <- c("Agassiz", "Abbotsford", "Richmond", "Vancouver", "Surrey", "New Westminster")
 pin_boxes <- list()
 pin_lines <- c('<g>')
 for (name in reached) {
@@ -100,6 +100,8 @@ label_specs <- list(
   list(label = "Vancouver", lookup = "Vancouver", type = "CY"),
   list(label = "Richmond", lookup = "Richmond", type = "CY"),
   list(label = "Abbotsford", lookup = "Abbotsford", type = "CY"),
+  list(label = "Surrey", lookup = "Surrey", type = "CY"),
+  list(label = "New Westminster", lookup = "New Westminster", type = "CY"),
   list(label = "Agassiz", lookup = "Kent", type = "DM")
 )
 

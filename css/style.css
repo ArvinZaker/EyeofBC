@@ -591,7 +591,6 @@ body:not(.home) .card p + p { margin-top:.65rem; }
 .cluster-pin text { fill:var(--navy); font:700 10px system-ui,sans-serif; text-anchor:middle; pointer-events:none; }
 .cluster-pin:focus-visible { outline:3px solid var(--blue); outline-offset:3px; }
 .cluster-pin:focus-visible path,.cluster-pin.is-active path { stroke-width:3; }
-[data-precision="community"] .pin-shape { stroke-dasharray:2 1; }
 @media (prefers-reduced-motion: reduce) { .map-stage > div { animation:none !important; transition:none !important; } }
 
 /* Regional map inherits the same light and dark map palette as BC. */

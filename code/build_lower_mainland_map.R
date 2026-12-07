@@ -89,7 +89,7 @@ for (i in seq_len(nrow(events))) {
   pin_boxes[[length(pin_boxes) + 1]] <- c(pos[1] - 9, pos[2] - 20, pos[1] + 9, pos[2] + 2)
   pin_lines <- c(pin_lines, sprintf(
     '<g class="place-pin" data-event="%s" data-x="%.1f" data-y="%.1f" data-precision="%s" transform="translate(%.1f %.1f)"><path class="pin-shape" fill="#ddaa4c" stroke="#0b2d4e" stroke-width="1.4" fill-rule="evenodd" d="M 0 0 C -3.2 -6 -7.5 -10.3 -7.5 -15 A 7.5 7.5 0 1 1 7.5 -15 C 7.5 -10.3 3.2 -6 0 0 Z M 0 -18 A 3 3 0 1 0 0 -12 A 3 3 0 1 0 0 -18 Z"/><title>%s</title></g>',
-    xml_escape(event$event), pos[1], pos[2], event$precision, pos[1], pos[2], xml_escape(if (event$precision == "community") paste0(event$title, " (approximate location)") else event$title)
+    xml_escape(event$event), pos[1], pos[2], event$precision, pos[1], pos[2], xml_escape(event$title)
   ))
 }
 pin_lines <- c(pin_lines, '</g>')

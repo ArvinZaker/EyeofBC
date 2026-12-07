@@ -652,7 +652,7 @@ function initCommunityMap() {
     if (zoomHistory.length) setRegionalBounds(zoomHistory.pop());
     else setView('bc');
   });
-  fetch('assets/lower-mainland-map.svg?v=20261130d').then(response => {
+  fetch('assets/lower-mainland-map.svg?v=20261207a').then(response => {
     if (!response.ok) throw new Error('Regional map');
     return response.text();
   }).then(svg => {
